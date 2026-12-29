@@ -7,6 +7,7 @@
  */
 import { capture, launch, PuppeteerCaptureFormat } from "puppeteer-capture";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -37,11 +38,18 @@ function buildFixCss(html) {
 }
 
 const CHROME_HEADLESS_SHELL = (() => {
-  const base = path.join(process.env.HOME, ".cache/puppeteer/chrome-headless-shell");
+  const base = path.join(os.homedir(), ".cache/puppeteer/chrome-headless-shell");
   if (!fs.existsSync(base)) return undefined;
+  const folder = {
+    linux: "chrome-headless-shell-linux64",
+    darwin: `chrome-headless-shell-mac-${process.arch === "arm64" ? "arm64" : "x64"}`,
+    win32: `chrome-headless-shell-win${process.arch === "ia32" ? "32" : "64"}`,
+  }[process.platform];
+  if (!folder) return undefined;
+  const binary = process.platform === "win32" ? "chrome-headless-shell.exe" : "chrome-headless-shell";
   const builds = fs.readdirSync(base).sort().reverse();
   for (const build of builds) {
-    const p = path.join(base, build, "chrome-headless-shell-linux64", "chrome-headless-shell");
+    const p = path.join(base, build, folder, binary);
     if (fs.existsSync(p)) return p;
   }
   return undefined;

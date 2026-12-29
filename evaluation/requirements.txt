@@ -11,4 +11,4 @@ torchvision
 tqdm
 transformers
 tree-sitter
-tree-sitter-language-pack
+tree-sitter-language-pack<0.8
