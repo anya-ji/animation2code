@@ -5,6 +5,7 @@ Wraps recording/record.js. With --sessions > 1 it starts parallel screen session
 otherwise it runs in the foreground.
 """
 import argparse
+import os
 import subprocess
 from pathlib import Path
 
@@ -77,30 +78,28 @@ def main():
         if start >= total:
             break
 
-        cmd_parts = [
-            f"NODE_PATH={node_modules}",
-            f"node {recorder}",
-            f"--html-dir {input_dir}",
-            f"--start {start}",
-            f"--end {end}",
-            f"--session {i}",
-            f"--concurrency {args.concurrency}",
+        cmd = [
+            "node", str(recorder),
+            "--html-dir", str(input_dir),
+            "--start", str(start),
+            "--end", str(end),
+            "--session", str(i),
+            "--concurrency", str(args.concurrency),
+            "--js-inject",
         ]
-        cmd_parts.append("--js-inject")
         if args.rewrite:
-            cmd_parts.append("--rewrite")
+            cmd.append("--rewrite")
         if args.fps is not None:
-            cmd_parts.append(f"--fps {args.fps}")
+            cmd += ["--fps", str(args.fps)]
         if args.output_name is not None:
-            cmd_parts.append(f"--output-name {args.output_name}")
-        cmd = " ".join(cmd_parts)
+            cmd += ["--output-name", args.output_name]
+        env = {**os.environ, "NODE_PATH": str(node_modules)}
 
         if n == 1:
-            subprocess.run(cmd, shell=True, check=True)
+            subprocess.run(cmd, env=env, check=True)
         else:
             session_name = f"record_{i}"
-            screen_cmd = f"screen -dmS {session_name} bash -c '{cmd}'"
-            subprocess.run(screen_cmd, shell=True, check=True)
+            subprocess.run(["screen", "-dmS", session_name, *cmd], env=env, check=True)
             print(f"  [{i}] examples [{start}:{end}]  →  screen '{session_name}'")
 
     if n > 1:
